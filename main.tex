@@ -53,14 +53,66 @@ para evaluar su adecuación al servicio de refuerzos del PFC-SGRA.
 \end{tabularx}
 \endgroup
 
+\newpage
 \section{Análisis para el PFC-SGRA}
+El servicio de refuerzos del PFC-SGRA permite registrar solicitudes y
+consultar su historial. El análisis se basa en las operaciones que aparecen
+en el \href{https://github.com/Yukisan-uwo/PFC-SGRA/tree/7340cdd5ddfc9d43efe3e1d397d76b8ae26407d3/src/servicio-refuerzos}{código del servicio de refuerzos}.
+Estas operaciones tienen necesidades distintas: el registro debe mantener
+juntas dos escrituras relacionadas, mientras que el historial necesita
+recuperar una lista ordenada para un solicitante.
+
 \subsection{Registro de una solicitud y su evento}
+El servicio guarda la solicitud y el mensaje en una misma transacción.
+El mensaje se inserta en la tabla \texttt{outbox\_refuerzos},
+referencia la solicitud mediante una clave foránea y queda guardado para
+publicarlo después. Si las inserciones fueran independientes, un fallo
+después de guardar la solicitud podría dejarla visible en el historial sin
+el mensaje que necesita el flujo posterior. Con una sola transacción se
+guardan ambos registros o ninguno. La publicación del mensaje sigue siendo
+una operación posterior.
+
+CockroachDB permite conservar las dos tablas, la clave foránea y la
+escritura atómica, aunque las filas se ubiquen en rangos distintos
+\cite{cockroach-foreign-key,cockroach-transactions}. En Cassandra, un lote
+registrado puede agrupar las escrituras, pero entre particiones no garantiza
+que otro proceso las observe juntas \cite{cassandra-dml}. Usar Cassandra
+para este flujo requeriría revisar cómo se organizan la solicitud y el
+mensaje y cómo se consultan los eventos pendientes de publicación.
+
 \subsection{Consulta del historial por solicitante}
+El repositorio filtra el historial por solicitante y devuelve los
+resultados paginados. Para recorrer las solicitudes por fecha, el esquema
+incluye un índice compuesto por solicitante, fecha de solicitud e
+identificador. El identificador permite desempatar cuando dos solicitudes
+tienen la misma fecha. CockroachDB puede mantener este acceso mediante un
+índice SQL y conservar el modelo relacional \cite{cockroach-distribution}.
+
+Cassandra también encaja con esta consulta si se diseña una tabla
+específica: el solicitante sería la clave de partición, y la fecha y el
+identificador definirían el orden dentro de ella \cite{cassandra-ddl}.
+Esta opción recupera el historial de un solicitante directamente, aunque
+una búsqueda distinta, por ejemplo por docente, podría requerir otra tabla.
+Además, si se escribe y se lee con \texttt{ONE}, una consulta inmediata
+podría no mostrar la solicitud recién registrada \cite{cassandra-dynamo}.
+Para el usuario, eso puede parecer un registro fallido aunque ya haya
+recibido la confirmación.
+
 \subsection{Recomendación}
+Entre los dos motores, elegiría CockroachDB para el servicio de refuerzos.
+Ambos pueden atender el historial, pero CockroachDB permite mantener en
+una sola transacción el registro de la solicitud y su evento sin rediseñar
+el esquema para ese flujo. El costo es que, si un rango pierde la mayoría
+de sus réplicas, no puede confirmar escrituras \cite{cockroach-replication}.
+Para este servicio, es preferible que el registro no se confirme durante
+ese corte a que se confirme con un estado parcial. Esta elección compara
+dos opciones distribuidas; por sí sola no justifica sustituir el PostgreSQL
+que usa actualmente el PFC.
 
 \section{Declaración de uso de inteligencia artificial}
-Se utilizó un ChatGPT (Codex) para planificar el informe, preparar su
-estructura en LaTeX, verificar las referencias y ayudar a correguir la redacción de la ficha comparativa.
+Se utilizó ChatGPT (Codex) para planificar el informe, preparar su
+estructura en LaTeX, verificar las referencias y apoyar a correguir la redacción de
+la ficha comparativa y del análisis del PFC-SGRA.
 
 \printbibliography[title={Referencias}]
 
