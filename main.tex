@@ -10,7 +10,7 @@
 \addbibresource{referencias.bib}
 
 \title{CockroachDB y Apache Cassandra: comparación para el PFC-SGRA}
-\author{[Nombre del estudiante]}
+\author{Bryan Humberto Lombeida Escaleras}
 \date{}
 
 \begin{document}
@@ -21,19 +21,37 @@ Este informe compara CockroachDB (NewSQL) y Apache Cassandra (NoSQL)
 para evaluar su adecuación al servicio de refuerzos del PFC-SGRA.
 
 \section{Ficha comparativa}
-\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\begingroup
+\small
+\renewcommand{\arraystretch}{1.15}
+\noindent\begin{tabularx}{\textwidth}{@{}p{2.6cm}XX@{}}
   \toprule
   \textbf{Criterio} & \textbf{CockroachDB} & \textbf{Apache Cassandra} \\
   \midrule
-  Modelo de datos & Pendiente & Pendiente \\
-  Fragmentación & Pendiente & Pendiente \\
-  Replicación & Pendiente & Pendiente \\
-  Niveles de consistencia & Pendiente & Pendiente \\
-  CAP y PACELC & Pendiente & Pendiente \\
-  Transacciones & Pendiente & Pendiente \\
-  Caso de uso típico & Pendiente & Pendiente \\
+  Modelo de datos
+    & Relacional. Usa SQL y admite claves foráneas y consultas con \texttt{JOIN} \cite{cockroach-foreign-key}.
+    & Columnas anchas. Usa CQL y organiza las tablas por clave de partición y, cuando corresponde, por columnas de agrupamiento \cite{lakshman2010,cassandra-ddl}. \\
+  Fragmentación
+    & Rangos contiguos de claves ordenadas que se dividen conforme crecen \cite{cockroach-distribution}.
+    & Aplica un hash a la clave de partición; el token resultante determina su ubicación \cite{cassandra-dynamo}. \\
+  Replicación
+    & Tres réplicas por rango en la configuración predeterminada. Raft coordina las escrituras con un líder por rango y confirmación por mayoría \cite{cockroach-replication,cockroach-replication-controls}.
+    & Sin líder fijo por partición. La estrategia de replicación se declara por \textit{keyspace}; el factor de replicación de los datos de usuario es configurable \cite{cassandra-dynamo,cassandra-ddl}. \\
+  Niveles de consistencia
+    & Aislamiento \texttt{SERIALIZABLE} por defecto; admite \texttt{READ COMMITTED} y lecturas históricas explícitas \cite{cockroach-transactions,cockroach-follower-reads}.
+    & Niveles por operación, como \texttt{ONE}, \texttt{QUORUM} y \texttt{ALL}. Con \texttt{ONE} en lectura y escritura se pueden leer datos desactualizados \cite{cassandra-dynamo}. \\
+  CAP y PACELC
+    & Durante un corte, sin mayoría no se confirman escrituras. Sin corte, coordinar la mayoría añade latencia, sobre todo entre regiones \cite{abadi2012,cockroach-replication}.
+    & Con tres réplicas, durante un corte \texttt{ONE} puede escribir en el lado aislado de una réplica; \texttt{QUORUM} exige dos. Sin corte, \texttt{ONE} espera menos respuestas, pero puede leer datos antiguos \cite{abadi2012,cassandra-dynamo}. \\
+  Transacciones
+    & Transacciones ACID sobre varias filas y tablas, incluso entre rangos \cite{cockroach-transactions}.
+    & Lotes registrados con aislamiento solo dentro de una partición; transacciones ligeras (LWT) para escrituras condicionales \cite{cassandra-dml,cassandra-dynamo}. \\
+  Caso de uso típico
+    & Pedidos e inventario: registrar la compra y descontar existencias en una transacción \cite{cockroach-transactions}.
+    & Telemetría: almacenar y consultar mediciones por dispositivo y período \cite{cassandra-ddl,cassandra-dynamo}. \\
   \bottomrule
 \end{tabularx}
+\endgroup
 
 \section{Análisis para el PFC-SGRA}
 \subsection{Registro de una solicitud y su evento}
@@ -41,12 +59,9 @@ para evaluar su adecuación al servicio de refuerzos del PFC-SGRA.
 \subsection{Recomendación}
 
 \section{Declaración de uso de inteligencia artificial}
-Se utilizó un asistente de IA para planificar el informe y preparar
-su estructura en LaTeX.
+Se utilizó un ChatGPT (Codex) para planificar el informe, preparar su
+estructura en LaTeX, verificar las referencias y ayudar a correguir la redacción de la ficha comparativa.
 
-% Añadir las citas y habilitar la bibliografía tras verificar las fuentes.
-\section*{Referencias}
-Pendientes de verificación.
-% \printbibliography[title={Referencias}]
+\printbibliography[title={Referencias}]
 
 \end{document}

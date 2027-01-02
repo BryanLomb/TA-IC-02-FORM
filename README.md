@@ -19,5 +19,3 @@ pdflatex -halt-on-error -jobname=informe main.tex
 pdflatex -halt-on-error -jobname=informe main.tex
 ```
 
-Mientras la plantilla no tenga citas, Biber puede avisar que no encontró
-entradas citadas. El PDF de esta fase contiene la estructura preliminar.
