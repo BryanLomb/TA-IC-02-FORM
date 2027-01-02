@@ -102,8 +102,7 @@ recibido la confirmación.
 Entre los dos motores, elegiría CockroachDB para el servicio de refuerzos.
 Ambos pueden atender el historial, pero CockroachDB permite mantener en
 una sola transacción el registro de la solicitud y su evento sin rediseñar
-el esquema para ese flujo. El costo es que, si un rango pierde la mayoría
-de sus réplicas, no puede confirmar escrituras \cite{cockroach-replication}.
+el esquema para ese flujo. El costo es que, si un rango no puede comunicarse con una mayoría de sus réplicas, no puede confirmar escrituras. Para el PFC, eso significa que el registro puede quedar temporalmente indisponible durante un corte de red. \cite{cockroach-replication}.
 Para este servicio, es preferible que el registro no se confirme durante
 ese corte a que se confirme con un estado parcial. Esta elección compara
 dos opciones distribuidas; por sí sola no justifica sustituir el PostgreSQL
@@ -111,7 +110,7 @@ que usa actualmente el PFC.
 
 \section{Declaración de uso de inteligencia artificial}
 Se utilizó ChatGPT (Codex) para planificar el informe, preparar su
-estructura en LaTeX, verificar las referencias y apoyar a correguir la redacción de
+estructura en LaTeX, verificar las referencias y ayudar a correguir la redacción de
 la ficha comparativa y del análisis del PFC-SGRA.
 
 \printbibliography[title={Referencias}]
